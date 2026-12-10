@@ -36,6 +36,7 @@ else
 fi
 
 install -Dm644 "$CFG" "$SRC/.config"
+make -C "$SRC" ARCH=arm64 LLVM=1 olddefconfig
 
 echo "[stage-kernel] 编译内核 (JOBS=$JOBS)"
 make -C "$SRC" -j"$JOBS" ARCH=arm64 LLVM=1

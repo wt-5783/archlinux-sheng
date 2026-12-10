@@ -38,12 +38,12 @@ on:
         description: '自定义内核仓库 URL（kernel_source=custom_build 时使用）'
         required: false
         type: string
-        default: 'https://github.com/ianchb/sm8550-mainline'
+        default: 'https://github.com/wt-5783/sm8550-mainline'
       kernel_branch:
         description: '内核仓库分支'
         required: false
         type: string
-        default: 'sheng-7.2.6'
+        default: 'sheng-7.3.6-wt'
       kernel_config:
         description: '内核配置文件（仓库内文件名）'
         required: false
@@ -63,7 +63,7 @@ on:
         description: '检出哪个仓库的 scripts/ 与 packages/（本工作流被其它仓库 workflow_call 复用时必须显式指定，否则会检出调用方仓库）'
         required: false
         type: string
-        default: 'code002-2/archlinux-sheng'
+        default: 'wt-5783/archlinux-sheng'
       rootfs_base:
         description: '底包：alarm 或 holo-core'
         required: false

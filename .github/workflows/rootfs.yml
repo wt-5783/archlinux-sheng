@@ -108,20 +108,20 @@ on:
         description: '内核来源（custom 分区模式不支持 prebuilt）'
         required: true
         type: choice
-        default: 'prebuilt'
+        default: 'custom_build'
         options:
-          - 'prebuilt'
           - 'custom_build'
+          - 'prebuilt'
       kernel_repo:
         description: '自定义内核仓库（kernel_source=custom_build 时使用）'
         required: false
         type: string
-        default: 'https://github.com/ianchb/sm8550-mainline'
+        default: 'https://github.com/wt-5783/sm8550-mainline'
       kernel_branch:
         description: '内核分支'
         required: false
         type: string
-        default: 'sheng-7.2.6'
+        default: 'sheng-7.3.6-wt'
       kernel_config:
         description: '内核配置文件（仓库内文件名）'
         required: false
@@ -176,6 +176,7 @@ jobs:
       kernel_release: ${{ inputs.kernel_release }}
       firmware_repo: ${{ inputs.firmware_repo }}
       firmware_branch: ${{ inputs.firmware_branch }}
+      source_repo: ${{ github.repository }}
       rootfs_base: ${{ inputs.rootfs_base }}
 
   build-rootfs:
