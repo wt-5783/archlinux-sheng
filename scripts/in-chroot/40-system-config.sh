@@ -205,6 +205,80 @@ PARTLABEL=$PARTITION_LABEL /              ext4    defaults,x-systemd.growfs     
 EOF
 
 # ---------------------------------------------------------------------------
+# 6.5) Xiaomi Pad 6S Pro (sheng) s2idle 休眠与键盘角度守护用户态配置
+# ---------------------------------------------------------------------------
+log "写入 sheng s2idle 休眠规则与键盘角度守护启动等待"
+install -d /etc/systemd/sleep.conf.d
+cat > /etc/systemd/sleep.conf.d/10-sheng-s2idle.conf <<'EOF'
+[Sleep]
+MemorySleepMode=s2idle
+EOF
+
+install -d /etc/systemd/logind.conf.d
+cat > /etc/systemd/logind.conf.d/10-sheng-lid.conf <<'EOF'
+# Reduce post-resume lid holdoff from 30s to 3s on Xiaomi Pad 6S Pro (sheng)
+# so closing the cover shortly after waking suspends promptly.
+[Login]
+HoldoffTimeoutSec=3s
+EOF
+
+install -d /etc/udev/rules.d
+cat > /etc/udev/rules.d/85-sheng-rtc-no-wakeup.rules <<'EOF'
+# Prevent Android AlarmManager inside Droidloom from waking Xiaomi Pad 6S Pro
+# out of lid-closed s2idle via the PMIC hardware RTC alarm (IRQ 162).
+# Power key, Hall lid switch, keyboard wakeup, and charger attach remain enabled.
+ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="c400000.spmi:pmic@0:rtc@6100", ATTR{power/wakeup}="disabled"
+EOF
+
+install -d /usr/lib/systemd/system-sleep
+cat > /usr/lib/systemd/system-sleep/sheng-steinerd-sleep <<'EOF'
+#!/usr/bin/env bash
+# Pause steinerd across system suspend so ADSP SEE (sleepstate_see) stops
+# toggling smp2p-sleepstate at 5 Hz and lets PR #11 s2idle enter cleanly.
+# Restores steinerd immediately on resume (deniald automatically re-claims orientation).
+set -euo pipefail
+
+STATE_FILE="/run/sheng-steinerd-was-active"
+
+case "${1:-}" in
+  pre)
+    case "${2:-}" in
+      suspend|hybrid-sleep|suspend-then-hibernate)
+        if systemctl is-active --quiet steinerd.service; then
+          touch "$STATE_FILE"
+          systemctl stop steinerd.service 2>/dev/null || true
+          # Allow any final 200 ms smp2p-sleepstate wakeup_source timer to expire
+          # before systemd-sleep writes /sys/power/state.
+          sleep 0.35
+        else
+          rm -f "$STATE_FILE"
+        fi
+        ;;
+    esac
+    ;;
+  post)
+    if [ -f "$STATE_FILE" ]; then
+      rm -f "$STATE_FILE"
+      systemctl start --no-block steinerd.service 2>/dev/null || true
+    fi
+    ;;
+esac
+EOF
+chmod 0755 /usr/lib/systemd/system-sleep/sheng-steinerd-sleep
+
+install -d /etc/systemd/system/xiaomi-sheng-keyboard-helper-angle.service.d
+cat > /etc/systemd/system/xiaomi-sheng-keyboard-helper-angle.service.d/10-wait-sensorspd.conf <<'EOF'
+# Wait for ADSP sensors PD (FastRPC) to publish Snapdragon Sensor Core
+# QMI service (QRTR service 400) before starting the keyboard fold angle helper,
+# avoiding early-boot "SSC QMI Service not found" exits.
+[Unit]
+After=hexagonrpcd-adsp-sensorspd.service adsprpcd-sensorspd.service
+
+[Service]
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do /usr/bin/qrtr-lookup 2>/dev/null | grep -qE "^[[:space:]]*400[[:space:]]" && exit 0; sleep 0.5; done; exit 0'
+EOF
+
+# ---------------------------------------------------------------------------
 # 7) 清理
 #    注意：pacman 缓存（含 sync 数据库/var/lib/pacman/sync）**不在这里清**，
 #    因为 90-verify.sh 紧随其后运行。真正的清理由 workflow 的最后一步
