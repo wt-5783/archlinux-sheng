@@ -16,7 +16,7 @@
 #   xiaomi-sheng-fingerprint（实跑踩过）。
 pkgname=fprintd
 pkgver=1.94.5
-pkgrel=1
+pkgrel=2
 pkgdesc="D-Bus service to access fingerprint readers (for Xiaomi Pad 6S Pro / sheng)"
 arch=('aarch64')
 url="https://fprint.freedesktop.org/"
@@ -24,8 +24,20 @@ license=('GPL-2.0-or-later')
 depends=('dbus' 'glib2' 'glibc' 'gcc-libs' 'libfprint' 'pam' 'polkit' 'systemd' 'systemd-libs')
 makedepends=('meson' 'ninja' 'git' 'systemd' 'pam' 'glib2-devel')
 options=('!strip' '!debug' '!lto')
-source=("fprintd-v$pkgver.tar.gz::https://gitlab.freedesktop.org/libfprint/fprintd/-/archive/v$pkgver/fprintd-v$pkgver.tar.gz")
-sha256sums=('SKIP')
+source=(
+  "fprintd-v$pkgver.tar.gz::https://gitlab.freedesktop.org/libfprint/fprintd/-/archive/v$pkgver/fprintd-v$pkgver.tar.gz"
+  "fprintd-259.patch"
+)
+sha256sums=(
+  'SKIP'
+  'd764d884fceec3cc2fad4a2dd23b8dda9fdb2b1fbb0de32e4a7fe150346d4390'
+)
+
+prepare() {
+  cd "$srcdir/fprintd-v$pkgver" || exit 1
+  # Upstream MR !259: close devices left open when Release is refused during suspend
+  patch -Np1 -i "$srcdir/fprintd-259.patch"
+}
 
 build() {
   cd "$srcdir/fprintd-v$pkgver" || exit 1
