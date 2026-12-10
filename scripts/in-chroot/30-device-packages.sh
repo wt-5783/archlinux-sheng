@@ -146,6 +146,12 @@ fi
 if [[ -f /usr/lib/systemd/system/xiaomi-mipps-auth.service ]]; then
   systemctl enable xiaomi-mipps-auth.service || warn "启用 xiaomi-mipps-auth 失败"
 fi
+if [[ -f /usr/lib/systemd/system/xiaomi-charger-mode.service ]]; then
+  systemctl enable xiaomi-charger-mode.service || warn "启用 xiaomi-charger-mode 失败"
+fi
+if [[ -f /usr/lib/systemd/system/xiaomi-sheng-thp.service ]]; then
+  systemctl enable xiaomi-sheng-thp.service || warn "启用 xiaomi-sheng-thp 失败"
+fi
 if [[ -f /usr/lib/systemd/user/xiaomi-sheng-keyboard-helper-micmute.service ]]; then
   # user unit 需要 --global 才会对所有用户生效
   systemctl --global enable xiaomi-sheng-keyboard-helper-micmute.service \
