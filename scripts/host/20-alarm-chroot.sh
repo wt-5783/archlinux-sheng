@@ -118,12 +118,17 @@ else
 # archlinux-sheng：由 scripts/host/20-alarm-chroot.sh 生成（构建用 chroot，非最终镜像）
 # 可用镜像列表见 https://archlinuxarm.org/about/mirrors
 Server = ${ALARM_MIRROR}/\$arch/\$repo
-Server = http://il.us.mirror.archlinuxarm.org/\$arch/\$repo
 Server = http://ca.us.mirror.archlinuxarm.org/\$arch/\$repo
-Server = http://de.mirror.archlinuxarm.org/\$arch/\$repo
-Server = http://sg.mirror.archlinuxarm.org/\$arch/\$repo
-Server = https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm/\$arch/\$repo
+Server = http://mi.us.mirror.archlinuxarm.org/\$arch/\$repo
+Server = http://va.us.mirror.archlinuxarm.org/\$arch/\$repo
+Server = http://de3.mirror.archlinuxarm.org/\$arch/\$repo
+Server = http://tw2.mirror.archlinuxarm.org/\$arch/\$repo
+Server = https://mirror.sjtu.edu.cn/archlinuxarm/\$arch/\$repo
+Server = https://mirrors.bfsu.edu.cn/archlinuxarm/\$arch/\$repo
 Server = https://mirrors.ustc.edu.cn/archlinuxarm/\$arch/\$repo
+Server = https://mirror.nju.edu.cn/archlinuxarm/\$arch/\$repo
+Server = https://mirrors.aliyun.com/archlinuxarm/\$arch/\$repo
+Server = https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm/\$arch/\$repo
 EOF
 fi
 

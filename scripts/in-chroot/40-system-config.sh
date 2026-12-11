@@ -318,6 +318,53 @@ vm.page-cluster = 0
 EOF
 
 # ---------------------------------------------------------------------------
+# 6.7) 设备侧 pacman 镜像源与 pacman/makepkg 提速配置
+#      构建期（01-bootstrap-arch.sh）保留海外源优先以加快 GitHub Actions 下载；
+#      此处全部包已装完，收尾切换为国内高速镜像优先（官方海外源兜底），同时启用
+#      pacman 并发下载与 makepkg 多核编译 / 多线程 zstd 快速打包。
+# ---------------------------------------------------------------------------
+if [[ "${ROOTFS_BASE:-alarm}" != "holo-core" ]]; then
+  log "写入设备侧国内优先 pacman 镜像源"
+  install -d /etc/pacman.d
+  cat > /etc/pacman.d/mirrorlist <<'EOF'
+# archlinux-sheng：设备侧 pacman 镜像源（国内高速镜像优先，官方海外源兜底）
+Server = https://mirror.sjtu.edu.cn/archlinuxarm/$arch/$repo
+Server = https://mirrors.bfsu.edu.cn/archlinuxarm/$arch/$repo
+Server = https://mirrors.ustc.edu.cn/archlinuxarm/$arch/$repo
+Server = https://mirror.nju.edu.cn/archlinuxarm/$arch/$repo
+Server = https://mirrors.aliyun.com/archlinuxarm/$arch/$repo
+Server = https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm/$arch/$repo
+Server = http://mirror.archlinuxarm.org/$arch/$repo
+Server = http://tw2.mirror.archlinuxarm.org/$arch/$repo
+Server = http://ca.us.mirror.archlinuxarm.org/$arch/$repo
+EOF
+fi
+
+if [[ -f /etc/pacman.conf ]]; then
+  log "配置 pacman ParallelDownloads = 10"
+  if grep -qE '^[[:space:]]*#?[[:space:]]*ParallelDownloads[[:space:]]*=' /etc/pacman.conf; then
+    sed -i -E 's|^[[:space:]]*#?[[:space:]]*ParallelDownloads[[:space:]]*=.*|ParallelDownloads = 10|' /etc/pacman.conf
+  else
+    sed -i '/^\[options\]/a ParallelDownloads = 10' /etc/pacman.conf
+  fi
+fi
+
+if [[ -f /etc/makepkg.conf ]]; then
+  log "配置 makepkg 多核编译与多线程快速 zstd 打包"
+  if grep -qE '^[[:space:]]*#?[[:space:]]*MAKEFLAGS=' /etc/makepkg.conf; then
+    sed -i -E 's|^[[:space:]]*#?[[:space:]]*MAKEFLAGS=.*|MAKEFLAGS="-j$(nproc)"|' /etc/makepkg.conf
+  else
+    printf '\nMAKEFLAGS="-j$(nproc)"\n' >> /etc/makepkg.conf
+  fi
+  if grep -qE '^[[:space:]]*COMPRESSZST=' /etc/makepkg.conf; then
+    sed -i -E 's|^[[:space:]]*COMPRESSZST=.*|COMPRESSZST=(zstd -c -T0 --fast -)|' /etc/makepkg.conf
+  fi
+  if grep -qE '^[[:space:]]*PKGEXT=' /etc/makepkg.conf; then
+    sed -i -E "s|^[[:space:]]*PKGEXT=.*|PKGEXT='.pkg.tar.zst'|" /etc/makepkg.conf
+  fi
+fi
+
+# ---------------------------------------------------------------------------
 # 7) 清理
 #    注意：pacman 缓存（含 sync 数据库/var/lib/pacman/sync）**不在这里清**，
 #    因为 90-verify.sh 紧随其后运行。真正的清理由 workflow 的最后一步
