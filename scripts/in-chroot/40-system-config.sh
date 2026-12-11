@@ -279,6 +279,45 @@ ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do /usr/bin/qrtr-lookup 2>/dev/nu
 EOF
 
 # ---------------------------------------------------------------------------
+# 6.6) 内存与 zram 调优（规避 glibc 2.43+ AArch64 malloc 2 MiB THP 膨胀）
+# ---------------------------------------------------------------------------
+log "写入 glibc 内存大页调优与 zstd zram sysctl 参数"
+install -d -m 0755 /etc/systemd/system.conf.d /etc/systemd/user.conf.d /etc/environment.d /etc/sysctl.d
+
+cat > /etc/systemd/system.conf.d/10-glibc-no-malloc-thp.conf <<'EOF'
+# Disable glibc 2.43+ AArch64 default MADV_HUGEPAGE on per-thread malloc arenas
+# to avoid 2 MiB THP bloat across background daemons on 12 GB UMA tablets.
+# Kernel THP stays in [madvise] so large workloads opting in directly still benefit.
+[Manager]
+DefaultEnvironment="GLIBC_TUNABLES=glibc.malloc.hugetlb=0"
+EOF
+
+cat > /etc/systemd/user.conf.d/10-glibc-no-malloc-thp.conf <<'EOF'
+# Disable glibc 2.43+ AArch64 default MADV_HUGEPAGE on per-thread malloc arenas
+# for user-session desktop daemons and applications.
+[Manager]
+DefaultEnvironment="GLIBC_TUNABLES=glibc.malloc.hugetlb=0"
+EOF
+
+cat > /etc/environment.d/10-glibc-no-malloc-thp.conf <<'EOF'
+# Disable glibc 2.43+ AArch64 default MADV_HUGEPAGE on malloc arenas
+GLIBC_TUNABLES=glibc.malloc.hugetlb=0
+EOF
+
+touch /etc/environment
+if ! grep -q '^GLIBC_TUNABLES=' /etc/environment; then
+  printf '\n# Disable glibc 2.43+ AArch64 default MADV_HUGEPAGE on malloc arenas\nGLIBC_TUNABLES=glibc.malloc.hugetlb=0\n' >> /etc/environment
+fi
+
+cat > /etc/sysctl.d/99-swap.conf <<'EOF'
+# zstd zram VM tuning for 12 GB UMA tablet (Xiaomi Pad 6S Pro / sheng)
+vm.swappiness = 180
+vm.watermark_boost_factor = 0
+vm.watermark_scale_factor = 125
+vm.page-cluster = 0
+EOF
+
+# ---------------------------------------------------------------------------
 # 7) 清理
 #    注意：pacman 缓存（含 sync 数据库/var/lib/pacman/sync）**不在这里清**，
 #    因为 90-verify.sh 紧随其后运行。真正的清理由 workflow 的最后一步
